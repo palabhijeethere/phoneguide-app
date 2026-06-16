@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PhoneGuide">
+<meta name="theme-color" content="#4F7EF7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>PhoneGuide</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #f0f4ff;
+    --surface: #ffffff;
+    --surface2: #f5f7ff;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a202c;
+    --text2: #4a5568;
+    --text3: #718096;
+    --blue: #4F7EF7;
+    --blue-light: #dbeafe;
+    --blue-dark: #1d4ed8;
+    --green: #38a169;
+    --green-light: #dcfce7;
+    --red: #e53e3e;
+    --red-light: #fff5f5;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --pink: #db2777;
+    --pink-light: #fce7f3;
+    --radius: 16px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* ── APP SHELL ── */
+  #app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  /* ── STATUS BAR ── */
+  #statusbar {
+    background: var(--surface);
+    padding: env(safe-area-inset-top, 8px) 16px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+
+  /* ── STRUGGLE BANNER ── */
+  #struggle-banner {
+    background: #fffbeb;
+    border-bottom: 1px solid #fcd34d;
+    padding: 8px 16px;
+    font-size: 14px;
+    color: #92400e;
+    text-align: center;
+    display: none;
+    flex-shrink: 0;
+  }
+  #struggle-banner.show { display: block; }
+
+  /* ── SCREEN CONTENT ── */
+  #screen-wrap {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+
+  .screen { display: none; min-height: 100%; }
+  .screen.active { display: block; }
+
+  /* ── NAV BAR ── */
+  #navbar {
+    background: var(--surface);
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 10px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+  .nav-item .ni { font-size: 26px; line-height: 1; }
+  .nav-item.active { color: var(--blue); }
+
+  /* ── HOME SCREEN ── */
+  #home-screen {
+    background: linear-gradient(160deg, #e8f4fd 0%, #fef9ec 100%);
+    padding-bottom: 20px;
+  }
+  .greeting-block {
+    padding: 24px 20px 16px;
+  }
+  .greeting-block h1 {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .greeting-block p {
+    font-size: 17px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+  .app-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    padding: 0 16px;
+  }
+  .app-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 8px;
+    background: rgba(255,255,255,0.7);
+    border-radius: var(--radius);
+    border: 0.5px solid rgba(255,255,255,0.9);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    -webkit-appearance: none;
+    box-shadow: var(--shadow);
+    transition: transform 0.1s;
+  }
+  .app-tile:active { transform: scale(0.95); }
+  .app-tile .tile-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+  }
+  .home-clock {
+    margin: 24px 20px 0;
+    background: rgba(255,255,255,0.8);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    border: 0.5px solid rgba(255,255,255,0.9);
+    box-shadow: var(--shadow);
+  }
+  .home-clock .time-big { font-size: 42px; font-weight: 300; color: var(--text); line-height: 1; }
+  .home-clock .date-str { font-size: 16px; color: var(--text2); margin-top: 4px; }
+
+  /* ── SHARED SCREEN ELEMENTS ── */
+  .screen-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .screen-header h2 { font-size: 20px; font-weight: 600; flex: 1; }
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+  }
+
+  /* ── MESSAGES ── */
+  .convo-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 14px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    background: var(--surface);
+  }
+  .convo-row:active { background: var(--surface2); }
+  .avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .convo-info { flex: 1; min-width: 0; }
+  .convo-name { font-size: 17px; font-weight: 600; color: var(--text); }
+  .convo-preview { font-size: 14px; color: var(--text3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .convo-time { font-size: 13px; color: var(--text3); flex-shrink: 0; }
+
+  /* ── CALLS ── */
+  .call-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 14px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .call-row:active { background: var(--surface2); }
+  .call-info { flex: 1; }
+  .call-name { font-size: 17px; font-weight: 600; color: var(--text); }
+  .call-detail { font-size: 14px; margin-top: 2px; }
+  .call-detail.missed { color: var(--red); }
+  .call-detail.incoming { color: var(--green); }
+  .call-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--green-light);
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+  }
+
+  /* ── SETTINGS ── */
+  #settings-screen { background: var(--surface2); }
+  .settings-group {
+    margin: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+  }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    padding: 15px 16px;
+    gap: 14px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    background: var(--surface);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-row:active { background: var(--surface2); }
+  .setting-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .setting-label { flex: 1; font-size: 17px; color: var(--text); }
+  .setting-arrow { font-size: 18px; color: var(--text3); }
+
+  /* ── HELP BUTTON ── */
+  #help-fab {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
+    right: 20px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 3px solid white;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(229,62,62,0.45);
+    z-index: 100;
+    -webkit-appearance: none;
+    transition: transform 0.1s;
+  }
+  #help-fab:active { transform: scale(0.92); }
+
+  /* ── HELP SHEET ── */
+  #help-sheet-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+  }
+  #help-sheet-bg.show { display: flex; }
+  #help-sheet {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 18px;
+  }
+  .sheet-heading {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .sheet-sub {
+    font-size: 16px;
+    color: var(--text2);
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+  .help-option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 17px;
+    color: var(--text);
+    line-height: 1.45;
+    font-family: inherit;
+    -webkit-appearance: none;
+    transition: background 0.15s;
+  }
+  .help-option-btn:active { background: var(--blue-light); color: var(--blue-dark); }
+  .dismiss-btn {
+    width: 100%;
+    margin-top: 6px;
+    padding: 14px;
+    background: none;
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--text3);
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+
+  /* ── AI REPLY SHEET ── */
+  #reply-sheet-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    display: none;
+    align-items: flex-end;
+  }
+  #reply-sheet-bg.show { display: flex; }
+  #reply-sheet {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    width: 100%;
+  }
+  .reply-bubble {
+    background: var(--blue-light);
+    border-radius: 18px;
+    padding: 18px;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--blue-dark);
+    min-height: 80px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .reply-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .reply-text { font-size: 17px; line-height: 1.55; flex: 1; }
+  .reply-close {
+    width: 100%;
+    margin-top: 14px;
+    padding: 16px;
+    background: var(--blue);
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 600;
+    color: white;
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+
+  /* Loading dots */
+  .loading-dots span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    margin: 0 3px;
+    animation: bounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Status Bar -->
+  <div id="statusbar">
+    <span id="clock-top">9:41</span>
+    <span style="display:flex;gap:6px;font-size:16px">📶 🔋</span>
+  </div>
+
+  <!-- Struggle Banner -->
+  <div id="struggle-banner">
+    <span id="struggle-text">Need a hand? Tap the 🆘 button</span>
+  </div>
+
+  <!-- Screen Content -->
+  <div id="screen-wrap">
+
+    <!-- HOME -->
+    <div class="screen active" id="home-screen">
+      <div class="greeting-block">
+        <h1 id="greeting">Good morning 👋</h1>
+        <p>What would you like to do?</p>
+      </div>
+      <div class="app-grid">
+        <button class="app-tile" data-screen="messages">
+          <div class="tile-icon" style="background:var(--blue-light)">💬</div>
+          Messages
+        </button>
+        <button class="app-tile" data-screen="calls">
+          <div class="tile-icon" style="background:var(--green-light)">📞</div>
+          Phone
+        </button>
+        <button class="app-tile" data-screen="settings">
+          <div class="tile-icon" style="background:var(--amber-light)">⚙️</div>
+          Settings
+        </button>
+        <button class="app-tile" data-tap="camera">
+          <div class="tile-icon" style="background:var(--pink-light)">📷</div>
+          Camera
+        </button>
+        <button class="app-tile" data-tap="photos">
+          <div class="tile-icon" style="background:var(--purple-light)">🖼️</div>
+          Photos
+        </button>
+        <button class="app-tile" data-tap="web">
+          <div class="tile-icon" style="background:#e0f2fe">🌐</div>
+          Internet
+        </button>
+      </div>
+      <div class="home-clock">
+        <div class="time-big" id="clock-home">9:41</div>
+        <div class="date-str" id="date-home">Wednesday, 10 June</div>
+      </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="screen" id="messages-screen">
+      <div class="screen-header">
+        <button class="back-btn" data-screen="home" aria-label="Back">←</button>
+        <h2>Messages</h2>
+        <span style="font-size:22px">✏️</span>
+      </div>
+      <div class="convo-row" data-tap="msg1">
+        <div class="avatar" style="background:var(--blue-light);color:var(--blue-dark)">MA</div>
+        <div class="convo-info">
+          <div class="convo-name">Mary (daughter)</div>
+          <div class="convo-preview">Are you coming for Sunday dinner?</div>
+        </div>
+        <div class="convo-time">11:30</div>
+      </div>
+      <div class="convo-row" data-tap="msg2">
+        <div class="avatar" style="background:var(--green-light);color:#166534">DR</div>
+        <div class="convo-info">
+          <div class="convo-name">Dr Roberts</div>
+          <div class="convo-preview">Reminder: appointment Thu 2pm</div>
+        </div>
+        <div class="convo-time">Mon</div>
+      </div>
+      <div class="convo-row" data-tap="msg3">
+        <div class="avatar" style="background:var(--pink-light);color:var(--pink)">JB</div>
+        <div class="convo-info">
+          <div class="convo-name">Jim (neighbour)</div>
+          <div class="convo-preview">Thanks so much for the cake! 😊</div>
+        </div>
+        <div class="convo-time">Sun</div>
+      </div>
+    </div>
+
+    <!-- CALLS -->
+    <div class="screen" id="calls-screen">
+      <div class="screen-header">
+        <button class="back-btn" data-screen="home" aria-label="Back">←</button>
+        <h2>Recent Calls</h2>
+      </div>
+      <div class="call-row" data-tap="call1">
+        <div class="avatar" style="background:var(--blue-light);color:var(--blue-dark)">MA</div>
+        <div class="call-info">
+          <div class="call-name">Mary (daughter)</div>
+          <div class="call-detail missed">📵 Missed · 10:15am</div>
+        </div>
+        <button class="call-btn" aria-label="Call Mary">📞</button>
+      </div>
+      <div class="call-row" data-tap="call2">
+        <div class="avatar" style="background:var(--pink-light);color:var(--pink)">JB</div>
+        <div class="call-info">
+          <div class="call-name">Jim (neighbour)</div>
+          <div class="call-detail incoming">📲 Incoming · Yesterday</div>
+        </div>
+        <button class="call-btn" aria-label="Call Jim">📞</button>
+      </div>
+      <div class="call-row" data-tap="call3">
+        <div class="avatar" style="background:var(--green-light);color:#166534">DR</div>
+        <div class="call-info">
+          <div class="call-name">Dr Roberts</div>
+          <div class="call-detail incoming">📲 Incoming · Monday</div>
+        </div>
+        <button class="call-btn" aria-label="Call Dr Roberts">📞</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="screen" id="settings-screen">
+      <div class="screen-header">
+        <button class="back-btn" data-screen="home" aria-label="Back">←</button>
+        <h2>Settings</h2>
+      </div>
+      <div class="settings-group">
+        <div class="setting-row" data-tap="sound">
+          <div class="setting-icon" style="background:var(--blue-light)">🔊</div>
+          <span class="setting-label">Sound &amp; Vibration</span>
+          <span class="setting-arrow">›</span>
+        </div>
+        <div class="setting-row" data-tap="display">
+          <div class="setting-icon" style="background:var(--amber-light)">☀️</div>
+          <span class="setting-label">Display &amp; Brightness</span>
+          <span class="setting-arrow">›</span>
+        </div>
+        <div class="setting-row" data-tap="wifi">
+          <div class="setting-icon" style="background:var(--green-light)">📶</div>
+          <span class="setting-label">Wi-Fi &amp; Internet</span>
+          <span class="setting-arrow">›</span>
+        </div>
+        <div class="setting-row" data-tap="text-size">
+          <div class="setting-icon" style="background:var(--purple-light)">🔤</div>
+          <span class="setting-label">Text Size</span>
+          <span class="setting-arrow">›</span>
+        </div>
+        <div class="setting-row" data-tap="battery">
+          <div class="setting-icon" style="background:#fce7f3)">🔋</div>
+          <span class="setting-label">Battery</span>
+          <span class="setting-arrow">›</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end screen-wrap -->
+
+  <!-- Nav Bar -->
+  <nav id="navbar" role="navigation" aria-label="Main navigation">
+    <button class="nav-item active" id="nav-home" data-screen="home" aria-label="Home">
+      <span class="ni">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" id="nav-messages" data-screen="messages" aria-label="Messages">
+      <span class="ni">💬</span>
+      <span>Messages</span>
+    </button>
+    <button class="nav-item" id="nav-calls" data-screen="calls" aria-label="Phone">
+      <span class="ni">📞</span>
+      <span>Phone</span>
+    </button>
+    <button class="nav-item" id="nav-settings" data-screen="settings" aria-label="Settings">
+      <span class="ni">⚙️</span>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+</div><!-- end app -->
+
+<!-- Help FAB -->
+<button id="help-fab" aria-label="Help me">🆘</button>
+
+<!-- Help Sheet -->
+<div id="help-sheet-bg" role="dialog" aria-modal="true" aria-labelledby="sheet-heading">
+  <div id="help-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-heading" id="sheet-heading">😊 Can I help you?</div>
+    <div class="sheet-sub" id="sheet-sub">What are you trying to do?</div>
+    <div id="help-options-list"></div>
+    <button class="dismiss-btn" id="dismiss-help">No thanks, I'm fine</button>
+  </div>
+</div>
+
+<!-- AI Reply Sheet -->
+<div id="reply-sheet-bg" role="dialog" aria-modal="true" aria-label="PhoneGuide answer">
+  <div id="reply-sheet">
+    <div class="sheet-handle"></div>
+    <div class="reply-bubble">
+      <div class="reply-avatar">🤖</div>
+      <div class="reply-text" id="reply-text">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+    <button class="reply-close" id="reply-close">Got it, thanks! 👍</button>
+  </div>
+</div>
+
+<script>
+const SCREENS = {
+  home: {
+    name: 'Home screen',
+    heading: '😊 What would you like to do?',
+    sub: 'Tap one of the options below:',
+    options: [
+      'I want to send a message to someone',
+      'I want to call someone',
+      'I want to go back to what I was doing',
+      'Can you explain what the buttons do?'
+    ]
+  },
+  messages: {
+    name: 'Messages',
+    heading: '💬 Are you trying to send a message?',
+    sub: 'Tap what you need help with:',
+    options: [
+      'I want to send a new message',
+      'I want to reply to Mary',
+      'I want to go back to the home screen',
+      'I am looking for a message from someone'
+    ]
+  },
+  calls: {
+    name: 'Phone',
+    heading: '📞 Are you trying to make a call?',
+    sub: 'Tap what you need help with:',
+    options: [
+      'I want to call someone',
+      'I want to call Mary back',
+      'I want to dial a number',
+      'I want to go back to the home screen'
+    ]
+  },
+  settings: {
+    name: 'Settings',
+    heading: '⚙️ What would you like to change?',
+    sub: 'Tap what you need help with:',
+    options: [
+      'I want to make the text bigger',
+      'I want to turn up the sound',
+      'I am having trouble with Wi-Fi',
+      'I want to go back to the home screen'
+    ]
+  }
+};
+
+let current = 'home';
+let lastTap = null;
+let tapCount = 0;
+let idleSeconds = 0;
+let helpOpen = false;
+let replyOpen = false;
+
+function goScreen(name) {
+  if (!SCREENS[name]) return;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name + '-screen').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  const nb = document.getElementById('nav-' + name);
+  if (nb) nb.classList.add('active');
+  document.getElementById('screen-wrap').scrollTop = 0;
+  current = name;
+  lastTap = null;
+  tapCount = 0;
+  idleSeconds = 0;
+  hideBanner();
+}
+
+function openHelp(trigger) {
+  if (helpOpen || replyOpen) return;
+  helpOpen = true;
+  const info = SCREENS[current];
+  const headings = {
+    idle: '⏱️ You have been here a while…',
+    taps: '🤔 Having a little trouble?',
+    button: '😊 Of course! How can I help?'
+  };
+  document.getElementById('sheet-heading').textContent = headings[trigger] || '😊 Can I help?';
+  document.getElementById('sheet-sub').textContent = info.sub;
+  const list = document.getElementById('help-options-list');
+  list.innerHTML = '';
+  info.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'help-option-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      closeHelp();
+      askAI(opt);
+    });
+    list.appendChild(btn);
+  });
+  document.getElementById('help-sheet-bg').classList.add('show');
+  idleSeconds = 0;
+  hideBanner();
+}
+
+function closeHelp() {
+  document.getElementById('help-sheet-bg').classList.remove('show');
+  helpOpen = false;
+  tapCount = 0;
+}
+
+function showReply(text) {
+  replyOpen = true;
+  document.getElementById('reply-text').innerHTML = text;
+  document.getElementById('reply-sheet-bg').classList.add('show');
+}
+
+function closeReply() {
+  document.getElementById('reply-sheet-bg').classList.remove('show');
+  replyOpen = false;
+  idleSeconds = 0;
+  tapCount = 0;
+}
+
+function showBanner(msg) {
+  document.getElementById('struggle-text').textContent = msg;
+  document.getElementById('struggle-banner').classList.add('show');
+}
+function hideBanner() {
+  document.getElementById('struggle-banner').classList.remove('show');
+}
+
+async function askAI(question) {
+  document.getElementById('reply-text').innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('reply-sheet-bg').classList.add('show');
+  replyOpen = true;
+
+  const screenName = SCREENS[current]?.name || 'the phone';
+  const prompt = `The user is on the "${screenName}" screen of a phone guide app for elderly people who find technology confusing. They tapped: "${question}". Give a warm, simple, friendly response in 2-3 short sentences. No jargon. No bullet points. Just plain English like you're talking to a kind grandparent. Start with encouragement.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data?.content?.[0]?.text || "Of course! I'm here to help. Try tapping the big button for what you want to do, and I'll guide you step by step.";
+    showReply(text);
+  } catch (err) {
+    showReply("Of course! I'm here to help. Try tapping the big colourful button for what you want to do — you're doing great!");
+  }
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  let h = now.getHours(), m = now.getMinutes();
+  const ampm = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  const t = h + ':' + String(m).padStart(2,'0') + ' ' + ampm;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const d = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()];
+  const greetings = ['Good night','Good morning','Good morning','Good afternoon','Good afternoon','Good evening','Good evening'];
+  const g = greetings[Math.floor(h === 12 ? (ampm === 'pm' ? 4 : 2) : h/4)];
+  document.getElementById('clock-top').textContent = t;
+  document.getElementById('clock-home').textContent = t;
+  document.getElementById('date-home').textContent = d;
+  document.getElementById('greeting').textContent = g + ' 👋';
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// Idle timer
+setInterval(() => {
+  if (helpOpen || replyOpen) return;
+  idleSeconds++;
+  if (idleSeconds === 7) showBanner('Taking a little while — tap 🆘 if you need help');
+  if (idleSeconds >= 12) {
+    openHelp('idle');
+  }
+}, 1000);
+
+// Tap detection
+document.addEventListener('click', e => {
+  if (helpOpen || replyOpen) return;
+  idleSeconds = 0;
+  hideBanner();
+
+  const screenBtn = e.target.closest('[data-screen]');
+  if (screenBtn) {
+    const target = screenBtn.dataset.screen;
+    if (SCREENS[target]) { goScreen(target); return; }
+  }
+
+  const tapEl = e.target.closest('[data-tap]');
+  if (tapEl) {
+    const key = tapEl.dataset.tap;
+    if (key === lastTap) {
+      tapCount++;
+    } else {
+      tapCount = 1;
+      lastTap = key;
+    }
+    if (tapCount >= 3) {
+      showBanner('Tapped the same spot a few times…');
+      setTimeout(() => openHelp('taps'), 600);
+    }
+  }
+});
+
+document.getElementById('help-fab').addEventListener('click', () => {
+  idleSeconds = 0;
+  hideBanner();
+  openHelp('button');
+});
+
+document.getElementById('dismiss-help').addEventListener('click', closeHelp);
+document.getElementById('reply-close').addEventListener('click', closeReply);
+
+document.getElementById('help-sheet-bg').addEventListener('click', e => {
+  if (e.target === document.getElementById('help-sheet-bg')) closeHelp();
+});
+document.getElementById('reply-sheet-bg').addEventListener('click', e => {
+  if (e.target === document.getElementById('reply-sheet-bg')) closeReply();
+});
+
+// PWA service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
